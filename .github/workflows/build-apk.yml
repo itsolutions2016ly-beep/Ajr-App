@@ -1,0 +1,45 @@
+name: Build Ajr APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Extract project
+        run: |
+          unzip -o Ajr_Native_Notifications_Source.zip -d ajr-source
+
+      - name: Install dependencies
+        working-directory: ajr-source
+        run: npm install
+
+      - name: Prepare Android
+        working-directory: ajr-source
+        run: |
+          npx cap add android || true
+          npx cap sync android
+
+      - name: Build APK
+        working-directory: ajr-source/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ajr-APK
+          path: ajr-source/android/app/build/outputs/apk/debug/app-debug.apk
