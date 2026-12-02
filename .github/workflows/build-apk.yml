@@ -11,12 +11,19 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Extract project
         run: |
@@ -26,11 +33,13 @@ jobs:
         working-directory: ajr-source
         run: npm install
 
-      - name: Prepare Android
+      - name: Add Android platform
         working-directory: ajr-source
-        run: |
-          npx cap add android || true
-          npx cap sync android
+        run: npx cap add android
+
+      - name: Sync Android
+        working-directory: ajr-source
+        run: npx cap sync android
 
       - name: Build APK
         working-directory: ajr-source/android
