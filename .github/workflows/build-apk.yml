@@ -14,32 +14,36 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: '20'
 
       - name: Extract project
         run: |
-          unzip -o Ajr_Native_Notifications_Source.zip -d ajr-source
+          mkdir -p ajr-source
+          ZIP_FILE=$(find . -maxdepth 1 -name 'Ajr_Native_Notifications*.zip' | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "Project ZIP file not found"
+            exit 1
+          fi
+          unzip -o "$ZIP_FILE" -d ajr-source
 
       - name: Install dependencies
         working-directory: ajr-source
         run: npm install
 
-      - name: Add Android platform
+      - name: Prepare Android
         working-directory: ajr-source
-        run: npx cap add android
-
-      - name: Sync Android
-        working-directory: ajr-source
-        run: npx cap sync android
+        run: |
+          npx cap add android || true
+          npx cap sync android
 
       - name: Build APK
         working-directory: ajr-source/android
