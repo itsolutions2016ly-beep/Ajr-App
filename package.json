@@ -1,0 +1,19 @@
+{
+  "name": "ajr-android",
+  "version": "3.1.0",
+  "private": true,
+  "scripts": {
+    "build": "npx cap sync android",
+    "assets:download": "node scripts/download-qaloon.mjs && node scripts/download-adhan-assets.mjs",
+    "assets:verify": "node scripts/verify-assets.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/local-notifications": "^7.0.3",
+    "@capacitor/share": "^7.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}
