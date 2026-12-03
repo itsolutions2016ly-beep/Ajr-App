@@ -1,58 +1,66 @@
 name: Build Ajr APK
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Java 21
-        uses: actions/setup-java@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Extract project
-        run: |
-          mkdir -p ajr-source
-          ZIP_FILE=$(find . -maxdepth 1 -name 'Ajr_Native_Notifications*.zip' | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then
-            echo "Project ZIP file not found"
-            exit 1
-          fi
-          unzip -o "$ZIP_FILE" -d ajr-source
-
       - name: Install dependencies
-        working-directory: ajr-source
         run: npm install
 
-      - name: Prepare Android
-        working-directory: ajr-source
+      - name: Download assets
+        run: npm run assets:download
+
+      - name: Verify assets
+        run: npm run assets:verify
+
+      - name: Generate Android
+        run: npx cap add android
+
+      - name: Sync Android
+        run: npx cap sync android
+
+      - name: Add notification permissions
         run: |
-          npx cap add android || true
-          npx cap sync android
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          for x in [
+            '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+            '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />'
+          ]:
+            if x not in s:
+              s = s.replace("<application", x + "\n    <application", 1)
+          p.write_text(s)
+          PY
 
       - name: Build APK
-        working-directory: ajr-source/android
         run: |
+          cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: Ajr-APK
-          path: ajr-source/android/app/build/outputs/apk/debug/app-debug.apk
+          name: Ajr-APK-V11
+          path: android/app/build/outputs/apk/debug/app-debug.apk
